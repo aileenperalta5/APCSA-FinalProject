@@ -1,0 +1,328 @@
+Card.java:
+---------
+public class Card {
+    private static final int hearts = 0;
+    private static final int diamonds=1;
+    private static final int spades=2;
+    private static final int clubs=3;
+    
+    private static final int jack = 11;
+    private static final int queen = 12;
+    private static final int king =13;
+    private static final int ace = 14;
+    
+    private int rank;
+    private int suit;
+    private int value;
+    private String[] ranks = {"buffer","buffer","2","3","4","5","6","7","8","9","10","J","Q","K","A"};
+    private String[] suits = {"H","D","S","C"};
+    
+    public Card(int r, int s){
+        rank = r;
+        suit=s;
+    }
+    public int getRank(){
+        return rank;
+    }
+    public int getSuit(){
+        return suit;
+    }
+    public int getValue(){
+        int value = rank;
+        if(rank>10){
+            value=10;
+        }
+        if(rank == ace){
+            value=11;
+        }
+        return value;
+    }
+    public String rankToString(int r){
+        return ranks[r];
+    }
+    public String suitToString(int s){
+        return suits[s];
+    }
+    public String getSuitAsString(){
+        return suitToString(suit);
+    }
+    public String getRankAsString(){
+        return rankToString(rank);
+    }
+    public String toString(){
+        String rankString= ranks[rank];
+        String suitString= suits[suit];
+        return rankString + suitString;
+    }
+}
+
+Deck.java:
+---------
+import java.util.ArrayList;
+
+public class Deck {
+    
+    private static final int hearts = 0;
+    private static final int diamonds=1;
+    private static final int spades=2;
+    private static final int clubs=3;
+    
+    private static final int jack = 11;
+    private static final int queen = 12;
+    private static final int king =13;
+    private static final int ace = 14;
+    
+    private ArrayList<Card> deck;
+    
+    public Deck(){
+        deck=new ArrayList<Card>();
+        for(int rank=2; rank<=ace; rank++){
+            for(int suit = hearts; suit<=clubs;suit++){
+                Card card = new Card(rank, suit);
+                deck.add(card);
+            }
+        }
+    }
+    public ArrayList<Card> getCards(){
+        return deck;
+    }
+    public Card deal(){
+        return deck.remove(0);
+    }
+    public void shuffle(){
+        for(int i =0; i< deck.size();i++){
+            int randomIndex = (int)(Math.random()*51);
+            Card x = deck.get(i);
+            Card y = deck.get(randomIndex);
+            deck.set(i,y);
+            deck.set(randomIndex,x);
+            
+        }
+    }
+    public void print(){
+        for(Card card: deck){
+            System.out.println(card);
+        }
+    }
+}
+
+Hand.java:
+---------
+import java.util.ArrayList;
+public class Hand {
+    private static final int hearts = 0;
+    private static final int diamonds=1;
+    private static final int spades=2;
+    private static final int clubs=3;
+    
+    private static final int jack = 11;
+    private static final int queen = 12;
+    private static final int king =13;
+    private static final int ace = 14;
+    
+    private ArrayList<Card> cards;
+    public Hand(){
+        cards =  new ArrayList<Card>();
+    }
+    public void addCard(Card c){
+        cards.add(c);
+    }
+    public int getValue(){
+        int sum = 0;
+        int aceCount=0;
+        for(Card c: cards){
+            sum+= c.getValue();
+            if(c.getRank()==ace){
+                aceCount++;
+            }
+        }
+        while(sum>21&&aceCount>0){
+            sum-=10;
+            aceCount--;
+        }
+        return sum;
+    }
+    public boolean hasBlackjack(){
+        return getValue()==21 && cards.size()==2;
+    }
+    public boolean busted(){
+        return getValue() >21;
+    }
+    public boolean fiveCardCharlie(){
+        return cards.size()==5;
+    }
+    public void printDealerHand(){
+        for(int i=0;i<cards.size(); i++){
+            Card c= cards.get(i);
+            if(i==0){
+                System.out.print("X ");
+            }else{
+                System.out.print(c+" ");
+            }
+        }
+        System.out.println();
+    }
+    public String toString(){
+        String result="";
+        for(Card c: cards){
+            result+= c+ " ";
+        }
+        result += "(" + getValue() + ")";
+        return result;
+    }
+}
+
+Blackjack.java:
+--------------
+import java.util.Scanner;
+
+public class Blackjack {
+    
+    private static final int hearts = 0;
+    private static final int diamonds=1;
+    private static final int spades=2;
+    private static final int clubs=3;
+    
+    private static final int jack = 11;
+    private static final int queen = 12;
+    private static final int king =13;
+    private static final int ace = 14;
+    
+    private static final int startingBank =100;
+    
+    public static void main(String[] args){
+        Scanner input =  new Scanner(System.in);
+        double bankroll= startingBank;
+        
+        System.out.println("Starting bankroll: "+ bankroll);
+        while(true){
+            bankroll=playRound(bankroll);
+            System.out.println("Do you want to play again? Y/N");
+            String playAgain = input.nextLine();
+            playAgain.toLowerCase();
+            if(playAgain.equals("n")){
+                break;
+            }
+        }
+        System.out.println("Thanks for playing!");
+    }
+    private static double playRound(double bankroll){
+        Scanner input =  new Scanner(System.in);
+        System.out.println("What is your bet? ");
+        int bet = input.nextInt();
+        
+        Deck deck = new Deck();
+        deck.shuffle();
+        
+        Hand player = new Hand();
+        Hand dealer = new Hand();
+        
+        player.addCard(deck.deal());
+        dealer.addCard(deck.deal());
+        player.addCard(deck.deal());
+        dealer.addCard(deck.deal());
+        
+        System.out.println("Your Hand");
+        System.out.println(player);
+        
+        System.out.println("Dealer's Hand");
+        // System.out.println(dealer);
+        dealer.printDealerHand();
+        
+        boolean playerBusted = playerTurn(player,deck);
+        if(playerBusted){
+            System.out.println("You busted");
+        }
+        System.out.println();
+        System.out.println("Dealer's turn:");
+        System.out.println();
+        dealerTurn(dealer,deck);
+        double bankChange=findWinner(dealer,player,bet);
+        bankroll+=bankChange;
+        System.out.println("New bankroll: "+bankroll);
+        return bankroll;
+    }
+    private static String getPlayerMove(){
+        Scanner input =  new Scanner(System.in);
+        while(true){
+            System.out.println("Enter move (hit/stand):");
+            String move = input.nextLine();
+            move= move.toLowerCase();
+            if(move.equals("hit")|| move.equals("stand")){
+                return move;
+            }
+            System.out.println("Please try again.");
+        }
+    }
+    private static boolean playerTurn(Hand player, Deck deck){
+       while(true){
+            String move = getPlayerMove();
+            System.out.println("Move: "+ move);
+            if(move.equals("hit")){
+                Card n = deck.deal();
+                player.addCard(n);
+                System.out.println("You got a "+ n);
+                System.out.println("Your Hand");
+                System.out.println(player);
+                System.out.println();
+                if(player.busted()){
+                    return true;
+                }
+            }else{
+                return false;
+            }
+       }
+    }
+    private static void dealerTurn(Hand dealer, Deck deck){
+        while(true){
+            System.out.println("Dealer's hand");
+            System.out.println(dealer);
+            int value = dealer.getValue();
+            System.out.println("Dealer's hand has value "+value);
+            System.out.println("~~~~~~~~");
+            if(value<17){
+                System.out.println("Dealer hits");
+                Card n =  deck.deal();
+                dealer.addCard(n);
+                System.out.println("Dealer's card was a "+ n);
+                if(dealer.busted()){
+                    System.out.println();
+                    System.out.println("Dealer busted");
+                    break;
+                }
+            }else{
+                System.out.println();
+                System.out.println("Dealer stands.");
+                break;
+            }
+        }
+    }
+    private static boolean playerWins(Hand player, Hand dealer){
+        if(player.busted()){
+            return false;
+        }
+        if(dealer.busted()){
+            return true;
+        }
+        return player.getValue()> dealer.getValue();
+    }
+    private static boolean push(Hand player, Hand dealer){
+        return player.getValue() == dealer.getValue();
+    }
+    private static double findWinner(Hand dealer, Hand player, int bet){
+        if(playerWins(player,dealer)){
+            System.out.println("Player wins!");
+            if(player.hasBlackjack()){
+                return 1.5*bet;
+            }
+            return bet;
+        }else if(push(player,dealer)){
+            System.out.println("You push");
+            return 0;
+        }else{
+            System.out.println("Dealer wins");
+            return -bet;
+        }
+    }
+}
+
